@@ -29,6 +29,7 @@ public class MyHashing {
    */
   public MyHashing(int seed) {
     // TODO: store the parameter in this object's seed field.
+    this.seed = seed;
   }
 
   /**
@@ -39,7 +40,9 @@ public class MyHashing {
    */
   public int hash(int value) {
     // TODO
-    return 0;
+    int previousSeed = seed;
+    seed = value;
+    return previousSeed;
   }
 
   /**
@@ -52,7 +55,9 @@ public class MyHashing {
    */
   public int hash(char value) {
     // TODO
-    return 0;
+    int previousSeed = seed;
+    seed = value;
+    return (previousSeed + value) % MODULO;
   }
 
   /**
@@ -65,6 +70,12 @@ public class MyHashing {
    */
   public static int hash(String value) {
     // TODO: String.toCharArray() may help.
-    return 0;
+    int sum = 0;
+
+    for (char character : value.toCharArray()) {
+      sum += character;
+    }
+
+    return sum;
   }
 }
