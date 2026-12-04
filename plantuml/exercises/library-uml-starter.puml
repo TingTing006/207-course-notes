@@ -30,16 +30,111 @@ abstract class Item {
 ' TODO: add boxes for Book and DVD. What differs between them — a whole class,
 '       or just the value of a loan-period field?
 
+interface Borrowable {
+  + borrow(member : Member) : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+  + placeHold(member : Member) : Hold
+}
+
+abstract class BorrowableItem {
+  - loanPeriodDays : int
+  - borrower : Member
+  - holds : List<Hold>
+  + borrow(member : Member) : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+  + placeHold(member : Member) : Hold
+}
+
+' Book and DVD inherit the same borrowing behaviour.
+' Their constructors set the inherited loan period to 21 and 7 days respectively.
+class Book {
+  + Book(title : String, catalogueNumber : String)
+}
+
+class DVD {
+  + DVD(title : String, catalogueNumber : String)
+}
+
 ' TODO: reference-only items cannot be borrowed at all. Decide how to say that
 '       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
 '       only some items realize?
 
+class ReferenceOnlyItem {
+  + ReferenceOnlyItem(title : String, catalogueNumber : String)
+}
+
 ' TODO: add Member and Librarian. What do they have in common? Add the common
 '       supertype if you think one is warranted.
+
+' No shared superclass is needed: shared account details for librarians
+' are not specified.
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  + getMemberNumber() : String
+  + getLateFee() : double
+  + borrow(item : Borrowable) : void
+  + placeHold(item : Borrowable) : Hold
+  + waiveLateFee() : void
+}
+
+class Librarian {
+  + addItem(library : Library, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Library {
+  - catalogue : List<Item>
+  - members : List<Member>
+  + login(memberNumber : String) : Member
+  + findItem(catalogueNumber : String) : Item
+  + addItem(item : Item) : void
+}
 
 ' TODO: add whatever represents a hold, and connect it to the classes that need
 '       to know about it.
 
+class Hold {
+  - member : Member
+  - item : BorrowableItem
+  + Hold(member : Member, item : BorrowableItem)
+  + getMember() : Member
+  + getItem() : BorrowableItem
+}
+
 ' TODO: add the arrows between all of your types.
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceOnlyItem
+Borrowable <|.. BorrowableItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+Library "1" --> "0..*" Item : catalogue
+Library "1" --> "0..*" Member : registered members
+BorrowableItem "0..*" --> "0..1" Member : current borrower
+BorrowableItem "1" -- "0..*" Hold : holds
+Hold "0..*" --> "1" Member : requested by
+
+' Catalogue numbers are unique within the library.
+' login identifies a registered member using their member number.
+' Librarian.addItem delegates to Library.addItem, which checks uniqueness.
+' Librarian.waiveLateFee delegates to Member.waiveLateFee, setting the fee to zero.
+'
+' Member.borrow delegates to the supplied Borrowable item.
+' BorrowableItem.borrow requires no current borrower and records the member.
+' BorrowableItem.isOnLoan reports whether a current borrower is present.
+'
+' Hold scenario:
+' 1. Library.login identifies the member.
+' 2. Library.findItem locates the requested item.
+' 3. Member.placeHold delegates to the borrowable item's placeHold.
+' 4. BorrowableItem.placeHold requires the item to be currently on loan.
+' 5. It creates and stores a Hold linking that item and the requesting member.
+'
+' ReferenceOnlyItem does not implement Borrowable, so it cannot be borrowed
+' or receive a hold through the borrowing interface.
 
 @enduml
